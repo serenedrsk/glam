@@ -57,5 +57,5 @@ function showGiftCertificate() {
 if (typeof window !== 'undefined') {
   try { prepareCheckout(window.localStorage); } catch {}
   showGiftCertificate();
-  import('./index-aMkEsQav.js');
+  import('../../assets/{{AVAILABILITY_MODULE}}').catch(()=>{}).finally(()=>import('./index-aMkEsQav.js'));
 }

@@ -1,0 +1,12 @@
+.glam-availability{font:inherit;font-size:13px;line-height:1.5;white-space:pre-line;margin:12px 0 0;color:inherit;opacity:.85;letter-spacing:normal;text-wrap:pretty}
+.glam-availability::first-line{font-weight:600}
+.painting__caption{flex-wrap:wrap}
+.painting__caption>.glam-availability,.painting__caption>.glam-buy{flex-basis:100%;width:100%}
+.painting__caption>.glam-availability{font-size:14px}
+.product__body>.glam-availability{font-size:15px;margin:16px 0 24px}
+.glam-buy{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:4px;color:inherit;letter-spacing:normal}
+.glam-buy:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.glam-buy:hover{text-decoration-thickness:2px}
+.glam-dispatch{font:inherit;font-size:14px;line-height:1.5;margin:24px 0;text-wrap:pretty}
+.glam-stock-request{font:inherit;font-size:14px;line-height:1.5;padding:16px;background:var(--paper,#fff8f5);color:var(--ink,#281a20);white-space:normal}
+.glam-stock-request p{margin:0}
