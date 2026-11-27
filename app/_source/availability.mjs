@@ -35,7 +35,7 @@ export function addLinkedItem(storage,url){
  }
  url.searchParams.delete('add');
 }
-const bindWords=text=>text.replace(/(^|\s)(в|во|на|с|со|к|ко|от|до|за|по|у|о|об|и|а|но)\s+/giu,'$1$2\u00a0');
+const bindWords=text=>text.replace(/(^|\s)(в|во|на|с|со|к|ко|от|до|за|по|у|о|об|при|без|для|и|а|но)\s+/giu,'$1$2\u00a0');
 const telegram=items=>'https://t.me/glamstraz_bot?start=c_'+items.map(r=>CODES[r.product_id]+(r.quantity>1?'x'+r.quantity:'')).join('-');
 
 export function start(){
