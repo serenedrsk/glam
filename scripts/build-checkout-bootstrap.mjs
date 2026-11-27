@@ -5,11 +5,24 @@ import {fileURLToPath} from 'node:url';
 import {buildAvailability} from './build-availability.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const source=fs.readFileSync(path.join(root,'app/_source/bootstrap.mjs'),'utf8').replace('{{AVAILABILITY_MODULE}}',buildAvailability(root));
+let source=fs.readFileSync(path.join(root,'app/_source/bootstrap.mjs'),'utf8').replace('{{AVAILABILITY_MODULE}}',buildAvailability(root));
 const template=fs.readFileSync(path.join(root,'app/_source/index.template.html'),'utf8');
 if(template.split('{{CHECKOUT_BOOTSTRAP}}').length!==2)throw new Error('Expected exactly one bootstrap placeholder');
 const vendor=source.match(/import\('\.\/([^']+)'\)/)?.[1];
 if(!vendor || !fs.existsSync(path.join(root,'app/assets',vendor)))throw new Error('Published app bundle missing');
+// Keep the original published bundle intact; build a checkout-only price variant.
+let bundle=fs.readFileSync(path.join(root,'app/assets',vendor),'utf8');
+const replacements=[
+ ['Ye=(t,e=1)=>ae()?`<span class="now">${V(Je(t)*e)}</span> <s class="was">${V(t*e)}</s>`:V(t*e)', 'Ye=(t,e=1)=>V(t*e)'],
+ ['V(Je(t.price))','V(t.price)'],['V(Je(a.price))','V(a.price)'],['V(Je(e.price))','V(e.price)']
+];
+for(const [before,after] of replacements){
+ if(bundle.split(before).length!==2)throw new Error('Published price renderer changed: '+before);
+ bundle=bundle.replace(before,after);
+}
+const bundleName='checkout-prices-'+crypto.createHash('sha256').update(bundle).digest('hex').slice(0,12)+'.js';
+fs.writeFileSync(path.join(root,'app/assets',bundleName),bundle);
+source=source.replace("import('./"+vendor+"')","import('./"+bundleName+"')");
 const hash=crypto.createHash('sha256').update(source).digest('hex').slice(0,12);
 const name='checkout-bootstrap-'+hash+'.js';
 fs.writeFileSync(path.join(root,'app/assets',name),source);

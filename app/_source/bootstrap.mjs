@@ -4,6 +4,29 @@ export function prepareCheckout(storage) {
   try { storage.removeItem('glam.sent.v1'); } catch {}
 }
 
+export function applyShopSale(url,params={},now=Date.now()) {
+  for(const key of ['sale','sf','su'])url.searchParams.delete(key);
+  const percent=Number(params.sale),start=Number(params.sf||0),end=Number(params.su||0);
+  if(!Number.isInteger(percent)||percent<1||percent>50||!Number.isFinite(start)||!Number.isFinite(end)
+    ||(start&&now<start*1000)||(end&&now>end*1000))return url;
+  url.searchParams.set('sale',String(percent));
+  if(start)url.searchParams.set('sf',String(start));
+  if(end)url.searchParams.set('su',String(end));
+  return url;
+}
+
+async function syncShopSale() {
+  try {
+    const response=await fetch('https://glam-bot-production-ce69.up.railway.app/api/availability',
+      {cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error('storefront unavailable');
+    const data=await response.json();
+    if(!Object.hasOwn(data,'sale'))return;
+    const url=applyShopSale(new URL(location.href),data.sale);
+    if(url.href!==location.href)history.replaceState(history.state,'',url);
+  }catch{} // A saved Telegram shop link still has its bounded promotion window.
+}
+
 function showGiftCertificate() {
   const root = document.getElementById('app');
   const template = document.getElementById('gift-certificate-card');
@@ -57,5 +80,6 @@ function showGiftCertificate() {
 if (typeof window !== 'undefined') {
   try { prepareCheckout(window.localStorage); } catch {}
   showGiftCertificate();
-  import('../../assets/{{AVAILABILITY_MODULE}}').catch(()=>{}).finally(()=>import('./index-aMkEsQav.js'));
+  syncShopSale().finally(()=>import('../../assets/{{AVAILABILITY_MODULE}}')
+    .catch(()=>{}).finally(()=>import('./index-aMkEsQav.js')));
 }

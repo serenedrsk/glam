@@ -46,6 +46,16 @@ export function start(){
  }
  function rows(){try{return cartItems(localStorage);}catch{return [];}}
  function render(){
+  const campaign=snapshot?.value.sale||{},pct=Number(campaign.sale),now=Date.now()/1000;
+  const active=Number.isInteger(pct)&&pct>0&&pct<=50&&(!campaign.sf||now>=Number(campaign.sf))&&(!campaign.su||now<=Number(campaign.su));
+  const date=campaign.su?new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date(Number(campaign.su)*1000)):'';
+  const saleText=active?`Скидка ${pct}% на все сюжеты${date?' до '+date+' включительно':''}. Применится при оформлении. Сертификаты — без скидки.`:'';
+  for(const host of [document.querySelector('#catalog'),document.querySelector('.product__body')].filter(Boolean)){
+   let notice=host.querySelector(':scope > .glam-sale-note');
+   if(!saleText){notice?.remove();continue;}
+   if(!notice){notice=document.createElement('p');notice.className='glam-sale-note glam-dispatch';host.prepend(notice);}
+   setText(notice,saleText);
+  }
   for(const card of document.querySelectorAll('.painting[data-id],.card[data-id]')){
    const item=get(card.dataset.id),caption=card.querySelector('.painting__caption,.card__cap');
    if(!caption)continue;
