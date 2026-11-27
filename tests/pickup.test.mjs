@@ -15,3 +15,15 @@ test('published app pickup FAQ uses the warehouse and keeps made-to-order condit
  assert.ok(!bundle.includes('Тимирязевская'));
  assert.ok(!bundle.includes('Яблочкова'));
 });
+
+test('website delivery terms distinguish ready stock, preparation and pickup',()=>{
+ const html=fs.readFileSync('index.html','utf8').replaceAll('&nbsp;',' ');
+ const faq=html.slice(html.indexOf('id="faq"'),html.indexOf('id="contact"'));
+ assert.ok(faq.includes('Рязанский проспект, 16, стр. 4'));
+ assert.ok(faq.includes('09:00–21:00'));
+ assert.ok(faq.includes('одного рабочего дня после оплаты'));
+ assert.ok(faq.includes('2–7 рабочих дней после оплаты'));
+ assert.ok(!faq.includes('обычно отправка занимает несколько дней'));
+ assert.ok(!faq.includes('удобное время и точку выдачи согласуем лично'));
+ assert.ok(!html.includes('собирается в Москве · сборка ~ 7 дней'));
+});
