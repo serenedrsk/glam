@@ -10,3 +10,15 @@
 .glam-dispatch{font:inherit;font-size:14px;line-height:1.5;margin:24px 0;text-wrap:pretty}
 .glam-stock-request{font:inherit;font-size:14px;line-height:1.5;padding:16px;background:var(--paper,#fff8f5);color:var(--ink,#281a20);white-space:normal}
 .glam-stock-request p{margin:0}
+.glam-sale-note{grid-column:1/-1;width:100%;margin:0 0 32px}
+.glam-sale-banner{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:32px;padding:32px 40px;background:#fff8ef;color:#281a20;text-align:left;letter-spacing:normal}
+.glam-sale-heading{display:flex;flex-direction:column;gap:8px}
+.glam-sale-heading>span{font-family:inherit;font-size:16px;line-height:1.25}
+.glam-sale-heading>strong{font-family:Oswald,sans-serif;font-size:clamp(64px,8vw,96px);font-weight:600;line-height:1;letter-spacing:-.02em}
+.glam-sale-copy p{margin:0 0 12px;font-size:18px;line-height:1.4;text-wrap:pretty}
+.glam-sale-copy .glam-sale-date{font-weight:600;font-size:22px}
+.glam-sale-copy small{font:inherit;font-size:13px;line-height:1.5}
+.screen--home>.glam-sale-note{width:calc(100% - 40px);margin:20px 20px 0}
+.product__body>.glam-sale-note{margin:16px 0 24px}
+.screen--home .glam-sale-banner,.product__body .glam-sale-banner{padding:24px;gap:20px;grid-template-columns:1fr}
+@media(max-width:600px){.glam-sale-banner{grid-template-columns:1fr;padding:24px;gap:20px}.glam-sale-copy .glam-sale-date{font-size:20px}.glam-sale-copy p{font-size:16px}.glam-sale-heading>strong{font-size:72px}}

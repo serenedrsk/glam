@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as bootstrap from '../app/_source/bootstrap.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as availability from '../app/_source/availability.mjs';
 
 const campaign={sale:'15',sf:String(Date.parse('2026-11-27T00:00:00+03:00')/1000),su:String(Date.parse('2026-11-29T23:59:59+03:00')/1000)};
 test('direct website and Telegram app entry use the current server discount without losing the selected cart',()=>{
@@ -23,6 +24,12 @@ test('an invalid public percentage cannot become a displayed checkout discount',
  bootstrap.applyShopSale(url,{sale:'99'});
  assert.equal(url.searchParams.has('sale'),false);
  assert.equal(url.searchParams.get('item'),'lisa');
+});
+test('the prominent promotion explains scope, deadline and checkout application',()=>{
+ assert.equal(typeof availability.promotionBanner,'function');
+ const html=availability.promotionBanner(campaign,Date.parse('2026-11-27T12:00:00+03:00'));
+ for(const text of ['−15%','на все сюжеты','29 ноября','Скидка применится при оформлении заказа','сертификаты'])assert.ok(html.includes(text),text);
+ assert.equal(availability.promotionBanner(campaign,Date.parse('2026-11-30T00:00:00+03:00')),'');
 });
 test('the actual built shop keeps catalogue prices and discounts only the checkout total',()=>{
  const html=fs.readFileSync(new URL('../app/index.html',import.meta.url),'utf8');

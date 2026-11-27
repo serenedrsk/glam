@@ -3,6 +3,17 @@ const API='https://glam-bot-production-ce69.up.railway.app/api/availability';
 const CODES={'coca-cola':1,'dior-shoes':2,'shitt-happens':3,nevalyshka:4,petyshok:5,'dior-pink':6,blondie:7,brunnet:8,baddie:9,'bitch-blonde':10,'bitch-brunnet':11,croissant:12,'espresso-martini':13,porsche:14,'porsche-brown':15,mac:16,barbie:17,'ma-cherie':18,lisa:19,bear:20,'no-bra':21,dollar:22,slay:23};
 const UNKNOWN={status:'checking',label:'Уточняем срок',text:'Уточняем срок отправки. Оставьте запрос — подтвердим возможность заказа.',action:'Уточнить срок'};
 
+export function promotionBanner(campaign={},now=Date.now()){
+ const pct=Number(campaign.sale),start=Number(campaign.sf||0),end=Number(campaign.su||0);
+ if(!Number.isInteger(pct)||pct<1||pct>50||!Number.isFinite(start)||!Number.isFinite(end)
+  ||(start&&now<start*1000)||(end&&now>end*1000))return '';
+ const date=end?new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date(end*1000)):'';
+ return `<section class="glam-sale-banner" aria-label="Скидка ${pct}% на все сюжеты">
+ <div class="glam-sale-heading"><span>на все сюжеты</span><strong>−${pct}%</strong></div>
+ <div class="glam-sale-copy">${date?`<p class="glam-sale-date">До ${date} включительно</p>`:''}
+ <p>Скидка применится при оформлении заказа</p><small>Подарочные сертификаты без скидки</small></div></section>`;
+}
+
 export function cartItems(storage){
  try{
   const rows=JSON.parse(storage.getItem('glam.cart.v1')||'[]');
@@ -46,16 +57,14 @@ export function start(){
  }
  function rows(){try{return cartItems(localStorage);}catch{return [];}}
  function render(){
-  const campaign=snapshot?.value.sale||{},pct=Number(campaign.sale),now=Date.now()/1000;
-  const active=Number.isInteger(pct)&&pct>0&&pct<=50&&(!campaign.sf||now>=Number(campaign.sf))&&(!campaign.su||now<=Number(campaign.su));
-  const date=campaign.su?new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date(Number(campaign.su)*1000)):'';
-  const saleText=active?`Скидка ${pct}% на все сюжеты${date?' до '+date+' включительно':''}. Применится при оформлении. Сертификаты — без скидки.`:'';
-  for(const host of [document.querySelector('#catalog'),document.querySelector('.product__body')].filter(Boolean)){
+  const saleMarkup=promotionBanner(snapshot?.value.sale||{});
+  for(const host of [document.querySelector('#catalog'),document.querySelector('.screen--home'),document.querySelector('.product__body')].filter(Boolean)){
    let notice=host.querySelector(':scope > .glam-sale-note');
-   if(!saleText){notice?.remove();continue;}
-   if(!notice){notice=document.createElement('p');notice.className='glam-sale-note glam-dispatch';host.prepend(notice);}
-   setText(notice,saleText);
+   if(!saleMarkup){notice?.remove();continue;}
+   if(!notice){notice=document.createElement('div');notice.className='glam-sale-note';host.prepend(notice);}
+   if(notice.dataset.markup!==saleMarkup){notice.innerHTML=bindWords(saleMarkup);notice.dataset.markup=saleMarkup;}
   }
+  if(saleMarkup)document.querySelector('.screen--home .hero__sale')?.remove();
   for(const card of document.querySelectorAll('.painting[data-id],.card[data-id]')){
    const item=get(card.dataset.id),caption=card.querySelector('.painting__caption,.card__cap');
    if(!caption)continue;
