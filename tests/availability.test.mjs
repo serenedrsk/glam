@@ -1,6 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cartItems,acceptSnapshot,shortText,addLinkedItem} from '../app/_source/availability.mjs';
+import * as availability from '../app/_source/availability.mjs';
+
+test('an expired cart promise cannot keep advertising a ready kit after refresh fails',()=>{
+ const key=JSON.stringify([{product_id:'brunnet',quantity:1}]);
+ const value={checked_at:1000,can_pay:true,text:'Отправка в течение одного рабочего дня после оплаты.',
+  lines:[{product_id:'brunnet',status:'ready'}]};
+ const cache={key,value};
+ assert.equal(availability.currentQuote(cache,key,1120_000),value);
+ assert.equal(availability.currentQuote(cache,key,1121_000),null);
+ assert.equal(availability.currentQuote(cache,key,1800_000),null);
+});
+
+test('a cart promise must match the current basket and have a valid observation time',()=>{
+ const value={checked_at:1000,lines:[{product_id:'brunnet',status:'ready'}]};
+ assert.equal(availability.currentQuote({key:'old',value},'new',1001_000),null);
+ assert.equal(availability.currentQuote({key:'same',value:{...value,checked_at:'invalid'}},'same',1001_000),null);
+ assert.equal(availability.currentQuote({key:'same',value},'same',999_000),null);
+ assert.equal(availability.currentQuote(null,'same',1001_000),null);
+});
+
+test('a newer stock observation invalidates the old ready promise even within its time limit',()=>{
+ const value={checked_at:1000,lines:[{product_id:'brunnet',status:'ready'}]};
+ assert.equal(availability.currentQuote({key:'same',value},'same',1010_000,1005),null);
+ assert.equal(availability.currentQuote({key:'same',value},'same',1010_000,1000),value);
+});
 
 test('cart quantities belong to the purchase, never to public warehouse stock',()=>{
  const storage={getItem:()=>JSON.stringify([['blondie',2],['brunnet',1]])};

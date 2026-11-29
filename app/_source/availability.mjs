@@ -24,6 +24,15 @@ export function cartItems(storage){
 }
 export function acceptSnapshot(current,incoming){return !current||incoming.request>=current.request?incoming:current;}
 export function shortText(item){return `${item.label}\n${item.text}`;}
+function fresh(value,now=Date.now()){
+ const age=now/1000-Number(value?.checked_at);
+ return Number.isFinite(age)&&age>=0&&age<=120;
+}
+export function currentQuote(cache,key,now=Date.now(),latestObservation=0){
+ const value=cache?.value;
+ return cache?.key===key&&Array.isArray(value?.lines)&&fresh(value,now)
+  &&Number(value.checked_at)>=Number(latestObservation||0)?value:null;
+}
 export function addLinkedItem(storage,url){
  const id=url.searchParams.get('item');
  if(url.searchParams.get('add')!=='1'||!CODES[id])return;
@@ -47,7 +56,7 @@ export function start(){
  const style=document.createElement('link');style.rel='stylesheet';
  style.href=new URL('./__AVAILABILITY_CSS__',import.meta.url).href;document.head.append(style);
  let snapshot=null,items=new Map(),cartQuote=null,cartKey='',cartRequest=0,request=0,renderQueued=false;
- function valid(){return snapshot&&Date.now()/1000-snapshot.value.checked_at<=120;}
+ function valid(){return fresh(snapshot?.value);}
  function get(id){return valid()?items.get(id)||UNKNOWN:UNKNOWN;}
  function setText(node,text){text=bindWords(text);if(node.textContent!==text)node.textContent=text;}
  function status(host,item,after){
@@ -57,6 +66,7 @@ export function start(){
  }
  function rows(){try{return cartItems(localStorage);}catch{return [];}}
  function render(){
+  const visibleQuote=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at);
   const saleMarkup=promotionBanner(snapshot?.value.sale||{});
   for(const host of [document.querySelector('#catalog'),document.querySelector('.screen--home'),document.querySelector('.product__body')].filter(Boolean)){
    let notice=host.querySelector(':scope > .glam-sale-note');
@@ -79,7 +89,7 @@ export function start(){
   const product=document.querySelector('.product');
   if(product){
    const id=product.querySelector('[data-act="share"][data-id]')?.dataset.id;
-   const line=cartQuote?.key===JSON.stringify(rows())?cartQuote.value.lines.find(l=>l.product_id===id):null;
+   const line=visibleQuote?.lines.find(l=>l.product_id===id);
    if(id){
     const item=line||get(id),body=product.querySelector('.product__body');
     status(body,item,body.querySelector('.product__buy'));
@@ -98,7 +108,7 @@ export function start(){
   }
   for(const line of document.querySelectorAll('.line')){
    const id=line.querySelector('[data-id]')?.dataset.id,body=line.querySelector('.line__info');
-   const quoteLine=cartQuote?.key===JSON.stringify(rows())?cartQuote.value.lines.find(l=>l.product_id===id):null;
+   const quoteLine=visibleQuote?.lines.find(l=>l.product_id===id);
    if(id&&body)status(body,quoteLine||get(id),body.querySelector('.line__price'));
   }
   const cart=rows(),key=JSON.stringify(cart);
@@ -106,7 +116,7 @@ export function start(){
   if(container&&cart.length){
    let total=container.querySelector(':scope > .glam-dispatch');
    if(!total){total=document.createElement('p');total.className='glam-dispatch';container.append(total);}
-   const quote=cartQuote?.key===key?cartQuote.value:null;
+   const quote=visibleQuote;
    setText(total,quote?`Общий срок: ${quote.text}`:'Срок проверим перед оплатой. Корзина сохранена.');
   }
   if(key!==cartKey){cartKey=key;cartQuote=null;if(cart.length)refreshCart(cart,key);}
@@ -149,8 +159,8 @@ export function start(){
   }
   if(['add','inc','dec'].includes(button.dataset.act))setTimeout(schedule,0);
   if(button.dataset.act!=='submit')return;
-  const q=cartQuote?.key===JSON.stringify(rows())?cartQuote.value:null;
-  if(!q||Date.now()/1000-q.checked_at>120||!q.can_pay){
+  const q=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at);
+  if(!q||!q.can_pay){
    event.preventDefault();event.stopImmediatePropagation();
    continueInTelegram(q?.text||'Не удалось проверить срок отправки. Продолжите в Telegram: корзина сохранена.');
   }
