@@ -28,10 +28,11 @@ function fresh(value,now=Date.now()){
  const age=now/1000-Number(value?.checked_at);
  return Number.isFinite(age)&&age>=0&&age<=120;
 }
-export function currentQuote(cache,key,now=Date.now(),latestObservation=0){
+export function currentQuote(cache,key,now=Date.now(),latestObservation=0,latestVersion=''){
  const value=cache?.value;
  return cache?.key===key&&Array.isArray(value?.lines)&&fresh(value,now)
-  &&Number(value.checked_at)>=Number(latestObservation||0)?value:null;
+  &&Number(value.checked_at)>=Number(latestObservation||0)
+  &&(!latestVersion||cache.catalogueVersion===latestVersion)?value:null;
 }
 export function addLinkedItem(storage,url){
  const id=url.searchParams.get('item');
@@ -66,7 +67,7 @@ export function start(){
  }
  function rows(){try{return cartItems(localStorage);}catch{return [];}}
  function render(){
-  const visibleQuote=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at);
+  const visibleQuote=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at,snapshot?.value.version);
   const saleMarkup=promotionBanner(snapshot?.value.sale||{});
   for(const host of [document.querySelector('#catalog'),document.querySelector('.screen--home'),document.querySelector('.product__body')].filter(Boolean)){
    let notice=host.querySelector(':scope > .glam-sale-note');
@@ -123,12 +124,12 @@ export function start(){
  }
  function schedule(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(()=>{renderQueued=false;render();});}
  async function refreshCart(cart,key){
-  const current=++cartRequest;
+  const current=++cartRequest,catalogueVersion=snapshot?.value.version;
   try{
    const r=await fetch(API+'/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart}),signal:AbortSignal.timeout(6000)});
    if(!r.ok)throw Error('quote unavailable');
    const value=await r.json();if(current!==cartRequest||JSON.stringify(rows())!==key)return;
-   cartQuote={key,value};schedule();
+   cartQuote={key,value,catalogueVersion};schedule();
   }catch{if(current===cartRequest)cartQuote=null;schedule();}
  }
  async function refresh(){
@@ -159,7 +160,7 @@ export function start(){
   }
   if(['add','inc','dec'].includes(button.dataset.act))setTimeout(schedule,0);
   if(button.dataset.act!=='submit')return;
-  const q=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at);
+  const q=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at,snapshot?.value.version);
   if(!q||!q.can_pay){
    event.preventDefault();event.stopImmediatePropagation();
    continueInTelegram(q?.text||'Не удалось проверить срок отправки. Продолжите в Telegram: корзина сохранена.');
@@ -168,6 +169,6 @@ export function start(){
  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true});
  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  window.addEventListener('storage',()=>{cartKey='';refresh();});
- setInterval(()=>{if(!document.hidden)refresh();},60000);refresh();schedule();
+ setInterval(()=>{if(!document.hidden)refresh();},15000);refresh();schedule();
 }
 if(typeof window!=='undefined')start();

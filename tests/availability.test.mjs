@@ -27,6 +27,16 @@ test('a newer stock observation invalidates the old ready promise even within it
  assert.equal(availability.currentQuote({key:'same',value},'same',1010_000,1000),value);
 });
 
+test('selling the last kit invalidates an open cart even before the sheet observation changes',()=>{
+ const key=JSON.stringify([{product_id:'brunnet',quantity:1}]);
+ const ready={checked_at:1000,lines:[{product_id:'brunnet',status:'ready'}]};
+ const cached={key,value:ready,catalogueVersion:'last-kit-ready'};
+ assert.equal(availability.currentQuote(cached,key,1010_000,1000,'last-kit-ready'),ready);
+ assert.equal(availability.currentQuote(cached,key,1010_000,1000,'last-kit-paid'),null);
+ const assembled={...ready,lines:[{product_id:'brunnet',status:'made_to_order'}]};
+ assert.equal(availability.currentQuote({key,value:assembled,catalogueVersion:'last-kit-paid'},key,1010_000,1000,'last-kit-paid'),assembled);
+});
+
 test('cart quantities belong to the purchase, never to public warehouse stock',()=>{
  const storage={getItem:()=>JSON.stringify([['blondie',2],['brunnet',1]])};
  assert.deepEqual(cartItems(storage),[{product_id:'blondie',quantity:2},{product_id:'brunnet',quantity:1}]);
