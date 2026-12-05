@@ -27,3 +27,33 @@ test('a submission attempt preserves the cart on reopening the app',()=>{
 test('denied localStorage does not prevent storefront startup',()=>{
  assert.doesNotThrow(()=>prepareCheckout({removeItem(){throw new Error('denied');}}));
 });
+
+const published=fs.readFileSync(new URL('../app/index.html',import.meta.url),'utf8');
+const entry=published.match(/src="\.\/assets\/(checkout-bootstrap-[a-f0-9]+\.js)"/)[1];
+const bootstrap=fs.readFileSync(new URL(`../app/assets/${entry}`,import.meta.url),'utf8');
+const variant=bootstrap.match(/import\('\.\/(checkout-prices-[a-f0-9]+\.js)'\)/)[1];
+const checkout=fs.readFileSync(new URL(`../app/assets/${variant}`,import.meta.url),'utf8');
+const actionStart=checkout.indexOf('function Vt(');
+const actionEnd=checkout.indexOf('case"cart":',actionStart);
+const dispatch=checkout.slice(actionStart,actionEnd)+'}}';
+
+test('the published cart clears both units of an accidental duplicate',()=>{
+ const items=new Map([['fries',2]]);
+ const button={dataset:{act:'clear-cart'}};
+ assert.match(checkout,/data-act="clear-cart">очистить корзину/);
+ vm.runInNewContext(dispatch+';Vt(button)',{button:{closest:()=>button},Te:()=>({}),W:{clear:()=>items.clear()}});
+ assert.equal(items.size,0);
+});
+
+test('the published checkout returns to the cart and saves the address entered in the form',()=>{
+ const form={city:'Тула',pvz:'ул. Ленина, 10'};
+ let saved,returned=false;
+ const button={dataset:{act:'edit-cart'}};
+ assert.match(checkout,/data-act="edit-cart">вернуться в корзину/);
+ vm.runInNewContext(dispatch+';Vt(button)',{
+  button:{closest:()=>button},Te:()=>({el:{querySelector:()=>form}}),
+  ft:value=>{saved=value;},Ft:()=>{returned=true;}
+ });
+ assert.equal(saved,form);
+ assert.equal(returned,true);
+});

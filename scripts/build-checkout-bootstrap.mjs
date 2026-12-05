@@ -18,10 +18,16 @@ const replacements=[
  ['Если вы находитесь в Москве, заказ можно забрать самостоятельно — м. Тимирязевская. Точный адрес и удобное время согласуем после оформления заказа. Также вы можете самостоятельно вызвать курьера к месту самовывоза.',
   'Готовый набор в наличии на складе можно забрать после оплаты: Москва, Рязанский проспект, 16, стр. 4, СДЭК MSK133, м. Стахановская. Часы работы: 09:00–21:00 ежедневно. Если набора на складе нет — сборка 2–7 рабочих дней после оплаты, место и время самовывоза согласуем отдельно. Условия выбранного сюжета подтвердим до перевода.'],
  ['м. Тимирязевская. Точный адрес и удобное время согласуем после оформления заказа',
-  'Готовые наборы со склада: Москва, Рязанский проспект, 16, стр. 4, СДЭК MSK133, м. Стахановская, 09:00–21:00 ежедневно. Можно забрать после оплаты. Если набор под заказ — место и время самовывоза согласуем отдельно. Условия выбранного сюжета бот подтвердит до перевода.']
+  'Готовые наборы со склада: Москва, Рязанский проспект, 16, стр. 4, СДЭК MSK133, м. Стахановская, 09:00–21:00 ежедневно. Можно забрать после оплаты. Если набор под заказ — место и время самовывоза согласуем отдельно. Условия выбранного сюжета бот подтвердит до перевода.'],
+ ['</li>`).join("")}\n</ul>\n<dl class="totals">',
+  '</li>`).join("")}\n</ul>\n<button type="button" class="link" data-act="clear-cart">очистить корзину</button>\n<dl class="totals">'],
+ ['  <p class="note" data-note>${Gr()}</p>',
+  '  <p class="note" data-note>${Gr()}</p>\n  <button type="button" class="btn btn--dark btn--block btn--next" data-act="edit-cart">вернуться в корзину</button>'],
+ ['case"dec":O("light"),W.set(i,W.qty(i)-1);break;',
+  'case"dec":O("light"),W.set(i,W.qty(i)-1);break;\ncase"clear-cart":W.clear();break;\ncase"edit-cart":{const form=l.el.querySelector("[data-form]");if(form)ft(form);Ft();break;}']
 ];
 for(const [before,after] of replacements){
- if(bundle.split(before).length!==2)throw new Error('Published price renderer changed: '+before);
+ if(bundle.split(before).length!==2)throw new Error('Published checkout bundle changed: '+before);
  bundle=bundle.replace(before,after);
 }
 const bundleName='checkout-prices-'+crypto.createHash('sha256').update(bundle).digest('hex').slice(0,12)+'.js';
