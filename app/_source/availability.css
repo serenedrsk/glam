@@ -10,6 +10,10 @@
 .product__body>.glam-stock-banner{margin:16px 0;padding:16px 20px}
 .product__body>.glam-stock-banner strong{font-size:18px}
 .glam-stock-error{font:inherit;font-size:14px;line-height:1.45;margin:8px 0 12px;color:inherit}
+.glam-warehouse-only [data-act="add"]:disabled{background:#eee9e4;color:#493b42;opacity:1;justify-content:center;cursor:default}
+.glam-warehouse-only [data-act="add"]:disabled b{display:none}
+[data-cta]:has(>.glam-stock-error){flex-wrap:wrap}
+[data-cta]>.glam-stock-error{flex-basis:100%}
 [data-stock-copy="paused"],.glam-warehouse-only [data-stock-copy="normal"]{display:none}
 .glam-warehouse-only [data-stock-copy="paused"]{display:inline}
 .painting__caption{flex-wrap:wrap}

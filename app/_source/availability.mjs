@@ -89,7 +89,7 @@ export function start(){
     note.className='glam-stock-banner';
     const title=document.createElement('strong'),text=document.createElement('p');
     note.append(title,text);
-    const insertion=host.querySelector('.catalog__head, :scope > .chips, :scope > .product__buy');
+    const insertion=host.querySelector('.catalog__head, :scope > .chips, :scope > .glam-availability, :scope > .product__buy');
     if(insertion)insertion.before(note);else host.prepend(note);
    }
    setText(note.firstElementChild,banner.title);setText(note.lastElementChild,banner.text);
@@ -130,6 +130,7 @@ export function start(){
     if(button){
      setText(button.querySelector('span'),item.action);
      button.disabled=item.status==='sold_out';
+     if(button.disabled)button.closest('[data-cta]')?.querySelector(':scope > .glam-stock-error')?.remove();
     }
     let urgent=body.querySelector('.glam-deadline');
     if(item.status==='made_to_order'){
