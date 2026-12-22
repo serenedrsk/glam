@@ -59,3 +59,19 @@ test('a website add link preserves the existing basket without duplicate additio
  addLinkedItem(storage,url);
  assert.deepEqual(JSON.parse(value),[['brunnet',1],['blondie',1]]);
 });
+
+test('warehouse-only mode shows the approved banner and maps red and green statuses without counts',()=>{
+ const banner={title:'К заказу доступны наборы из наличия',text:'Сборку других сюжетов планируем возобновить в середине февраля.'};
+ assert.equal(availability.stockBanner({banner}),banner);
+ assert.equal(availability.stockBanner({}),null);
+ assert.equal(availability.statusTone({status:'ready'}),'ready');
+ assert.equal(availability.statusTone({status:'sold_out'}),'sold_out');
+ assert.equal(availability.statusTone({status:'checking'}),'');
+});
+
+test('warehouse-only purchase rejects a last-unit quote that changed to sold out',()=>{
+ const cart=[{product_id:'lisa',quantity:1}];
+ assert.equal(availability.canContinue({can_pay:false,lines:[{product_id:'lisa',status:'sold_out'}]},cart),false);
+ assert.equal(availability.canContinue({can_pay:true,lines:[{product_id:'lisa',status:'ready',pickup_location:'warehouse'}]},cart),true);
+ assert.equal(availability.canContinue({can_pay:true,lines:[{product_id:'lisa',status:'ready',pickup_location:'arrange'}]},cart),false);
+});

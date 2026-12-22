@@ -1,5 +1,17 @@
 .glam-availability{font:inherit;font-size:13px;line-height:1.5;white-space:pre-line;margin:12px 0 0;color:inherit;opacity:.85;letter-spacing:normal;text-wrap:pretty}
 .glam-availability::first-line{font-weight:600}
+.glam-warehouse-only .glam-availability[data-tone]:not([data-tone=""])::before{content:"";display:inline-block;width:8px;height:8px;margin-inline:1px 8px;vertical-align:1px;border-radius:50%;background:var(--glam-stock-dot)}
+.glam-availability[data-tone="ready"]{--glam-stock-dot:#23835a}
+.glam-availability[data-tone="sold_out"]{--glam-stock-dot:#c0394b}
+.glam-stock-banner{box-sizing:border-box;padding:22px 26px;background:#fff3ea;color:#281a20;margin:0 0 24px;text-align:left;letter-spacing:normal}
+.glam-stock-banner strong{display:block;font-family:inherit;font-weight:600;font-size:clamp(18px,2.4vw,25px);line-height:1.2;text-wrap:balance}
+.glam-stock-banner p{max-width:56ch;margin:7px 0 0;font:inherit;font-size:14px;line-height:1.5;text-wrap:pretty}
+.screen--home>.glam-stock-banner{margin:12px 20px 20px;padding:18px 20px}
+.product__body>.glam-stock-banner{margin:16px 0;padding:16px 20px}
+.product__body>.glam-stock-banner strong{font-size:18px}
+.glam-stock-error{font:inherit;font-size:14px;line-height:1.45;margin:8px 0 12px;color:inherit}
+[data-stock-copy="paused"],.glam-warehouse-only [data-stock-copy="normal"]{display:none}
+.glam-warehouse-only [data-stock-copy="paused"]{display:inline}
 .painting__caption{flex-wrap:wrap}
 .painting__caption>.glam-availability,.painting__caption>.glam-buy{flex-basis:100%;width:100%}
 .painting__caption>.glam-availability{font-size:14px}
@@ -22,3 +34,4 @@
 .product__body>.glam-sale-note{margin:16px 0 24px}
 .screen--home .glam-sale-banner,.product__body .glam-sale-banner{padding:24px;gap:20px;grid-template-columns:1fr}
 @media(max-width:600px){.glam-sale-banner{grid-template-columns:1fr;padding:24px;gap:20px}.glam-sale-copy .glam-sale-date{font-size:20px}.glam-sale-copy p{font-size:16px}.glam-sale-heading>strong{font-size:72px}}
+@media(max-width:600px){.glam-stock-banner{padding:18px 20px}}

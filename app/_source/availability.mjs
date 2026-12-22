@@ -22,6 +22,17 @@ export function cartItems(storage){
    .map(([product_id,quantity])=>({product_id,quantity}));
  }catch{return [];}
 }
+export function stockBanner(data){
+ const banner=data?.banner;
+ return typeof banner?.title==='string'&&typeof banner.text==='string'?banner:null;
+}
+export function statusTone(item){
+ return item.status==='ready'?'ready':item.status==='sold_out'?'sold_out':'';
+}
+export function canContinue(quote,cart){
+ return !!(quote?.can_pay&&quote.lines?.length===cart.length&&cart.every(({product_id})=>
+  quote.lines.some(line=>line.product_id===product_id&&line.status==='ready'&&line.pickup_location==='warehouse')));
+}
 export function acceptSnapshot(current,incoming){return !current||incoming.request>=current.request?incoming:current;}
 export function shortText(item){return `${item.label}\n${item.text}`;}
 function fresh(value,now=Date.now()){
@@ -57,18 +68,38 @@ export function start(){
  const style=document.createElement('link');style.rel='stylesheet';
  style.href=new URL('./__AVAILABILITY_CSS__',import.meta.url).href;document.head.append(style);
  let snapshot=null,items=new Map(),cartQuote=null,cartKey='',cartRequest=0,request=0,renderQueued=false;
+ const pendingButtons=new WeakSet(),approvedButtons=new WeakSet();
  function valid(){return fresh(snapshot?.value);}
  function get(id){return valid()?items.get(id)||UNKNOWN:UNKNOWN;}
  function setText(node,text){text=bindWords(text);if(node.textContent!==text)node.textContent=text;}
  function status(host,item,after){
   let node=host.querySelector(':scope > .glam-availability');
   if(!node){node=document.createElement('p');node.className='glam-availability';if(after)after.after(node);else host.append(node);}
-  node.dataset.status=item.status;setText(node,shortText(item));return node;
+  node.dataset.status=item.status;node.dataset.tone=statusTone(item);setText(node,shortText(item));return node;
  }
  function rows(){try{return cartItems(localStorage);}catch{return [];}}
+ function renderStockBanner(banner){
+  document.documentElement.classList.toggle('glam-warehouse-only',!!banner);
+  for(const host of [document.querySelector('#catalog > .container'),document.querySelector('.screen--home'),
+   document.querySelector('.product__body')].filter(Boolean)){
+   let note=host.querySelector(':scope > .glam-stock-banner');
+   if(!banner){note?.remove();continue;}
+   if(!note){
+    note=document.createElement('aside');
+    note.className='glam-stock-banner';
+    const title=document.createElement('strong'),text=document.createElement('p');
+    note.append(title,text);
+    const insertion=host.querySelector('.catalog__head, :scope > .chips, :scope > .product__buy');
+    if(insertion)insertion.before(note);else host.prepend(note);
+   }
+   setText(note.firstElementChild,banner.title);setText(note.lastElementChild,banner.text);
+  }
+ }
  function render(){
   const visibleQuote=currentQuote(cartQuote,JSON.stringify(rows()),Date.now(),snapshot?.value.checked_at,snapshot?.value.version);
   const saleMarkup=promotionBanner(snapshot?.value.sale||{});
+  const banner=stockBanner(snapshot?.value);
+  renderStockBanner(banner);
   for(const host of [document.querySelector('#catalog'),document.querySelector('.screen--home'),document.querySelector('.product__body')].filter(Boolean)){
    let notice=host.querySelector(':scope > .glam-sale-note');
    if(!saleMarkup){notice?.remove();continue;}
@@ -82,7 +113,8 @@ export function start(){
    status(caption,item,caption.querySelector('.painting__price,.card__meta'));
    if(card.classList.contains('painting')){
     let buy=caption.querySelector('.glam-buy');
-    if(!buy){buy=document.createElement('a');buy.className='glam-buy';caption.append(buy);}
+    if(item.status==='sold_out'){buy?.remove();continue;}
+    if(!buy){buy=document.createElement('a');buy.className='glam-buy';buy.dataset.stockProduct=card.dataset.id;caption.append(buy);}
     buy.href=item.status==='ready'||item.status==='made_to_order'?`/app/?item=${encodeURIComponent(card.dataset.id)}&add=1`:telegram([{product_id:card.dataset.id,quantity:1}]);
     setText(buy,item.action);
    }
@@ -94,8 +126,11 @@ export function start(){
    if(id){
     const item=line||get(id),body=product.querySelector('.product__body');
     status(body,item,body.querySelector('.product__buy'));
-    const button=document.querySelector('[data-cta] [data-act="add"] span');
-    if(button)setText(button,item.action);
+    const button=document.querySelector('[data-cta] [data-act="add"]');
+    if(button){
+     setText(button.querySelector('span'),item.action);
+     button.disabled=item.status==='sold_out';
+    }
     let urgent=body.querySelector('.glam-deadline');
     if(item.status==='made_to_order'){
      if(!urgent){urgent=document.createElement('a');urgent.className='glam-deadline glam-buy';body.querySelector('.glam-availability').after(urgent);}
@@ -106,6 +141,10 @@ export function start(){
   }
   for(const p of document.querySelectorAll('.fold__body p')){
    if(p.textContent.startsWith('Подготовка заказа к отправке занимает'))setText(p,'Срок подготовки указан в карточке выбранного сюжета и перед оплатой. Время доставки рассчитывается отдельно.');
+   if(p.dataset.stockOriginal || /Если набор под заказ|сборка 2–7 рабочих дней после оплаты/.test(p.textContent)){
+    p.dataset.stockOriginal??=p.textContent;
+    setText(p,banner?'Готовый набор можно забрать со склада после оплаты. Адрес и часы работы указаны при выборе самовывоза.':p.dataset.stockOriginal);
+   }
   }
   for(const line of document.querySelectorAll('.line')){
    const id=line.querySelector('[data-id]')?.dataset.id,body=line.querySelector('.line__info');
@@ -119,16 +158,22 @@ export function start(){
    if(!total){total=document.createElement('p');total.className='glam-dispatch';container.append(total);}
    const quote=visibleQuote;
    setText(total,quote?`Общий срок: ${quote.text}`:'Срок проверим перед оплатой. Корзина сохранена.');
+   for(const button of container.querySelectorAll('[data-act="checkout"], [data-act="submit"]')){
+    button.disabled=!!banner&&!!quote&&!quote.can_pay;
+   }
   }
   if(key!==cartKey){cartKey=key;cartQuote=null;if(cart.length)refreshCart(cart,key);}
  }
  function schedule(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(()=>{renderQueued=false;render();});}
+ async function requestQuote(cart){
+  const r=await fetch(API+'/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart}),signal:AbortSignal.timeout(6000)});
+  if(!r.ok)throw Error('quote unavailable');
+  return r.json();
+ }
  async function refreshCart(cart,key){
   const current=++cartRequest,catalogueVersion=snapshot?.value.version;
   try{
-   const r=await fetch(API+'/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart}),signal:AbortSignal.timeout(6000)});
-   if(!r.ok)throw Error('quote unavailable');
-   const value=await r.json();if(current!==cartRequest||JSON.stringify(rows())!==key)return;
+   const value=await requestQuote(cart);if(current!==cartRequest||JSON.stringify(rows())!==key)return;
    cartQuote={key,value,catalogueVersion};schedule();
   }catch{if(current===cartRequest)cartQuote=null;schedule();}
  }
@@ -151,8 +196,54 @@ export function start(){
   const link=document.createElement('a');link.href=telegram(cart);link.className='glam-buy';
   setText(link,'Уточнить срок в Telegram');box.append(link);
  }
+ function showStockError(button,message){
+  const host=button.closest('.painting__caption, [data-cta], [data-cart-body], .page')||button.parentElement;
+  let note=host.querySelector(':scope > .glam-stock-error');
+  if(!note){
+   note=document.createElement('p');note.className='glam-stock-error';
+   note.setAttribute('role','status');host.append(note);
+  }
+  setText(note,message);
+ }
+ async function checkAction(button,cart){
+  if(pendingButtons.has(button))return;
+  pendingButtons.add(button);
+  const previousCart=JSON.stringify(rows());
+  try{
+   const quote=await requestQuote(cart);
+   if(!button.isConnected||JSON.stringify(rows())!==previousCart)return;
+   if(!canContinue(quote,cart)){
+    showStockError(button,quote.lines?.some(line=>line.status==='sold_out')?
+     'Набор закончился. Выберите другой сюжет.':'Не удалось подтвердить наличие. Попробуйте ещё раз.');
+    await refresh();
+    return;
+   }
+   button.closest('.painting__caption, [data-cta], [data-cart-body], .page')?.querySelector(':scope > .glam-stock-error')?.remove();
+   if(button instanceof HTMLAnchorElement){
+    location.assign(button.href);
+   }else{
+    approvedButtons.add(button);
+    try{button.click();}finally{approvedButtons.delete(button);}
+   }
+  }catch{
+   if(button.isConnected)showStockError(button,'Не удалось подтвердить наличие. Попробуйте ещё раз.');
+  }finally{pendingButtons.delete(button);}
+ }
  document.addEventListener('click',event=>{
-  const button=event.target.closest('[data-act]');if(!button)return;
+  const button=event.target.closest('[data-act], [data-stock-product]');if(!button)return;
+  if(approvedButtons.has(button)){schedule();return;}
+  const action=button.dataset.act;
+  const product=button.dataset.stockProduct||
+   (['add','inc'].includes(action)?button.dataset.id:null);
+  const banner=stockBanner(snapshot?.value);
+  if(banner&&(product||['checkout','submit'].includes(action))){
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   const current=rows();
+   const cart=product?[{product_id:product,quantity:1+(current.find(row=>row.product_id===product)?.quantity||0)}]:current;
+   if(cart.length)checkAction(button,cart);
+   return;
+  }
   if(button.dataset.act==='add'&&['checking','preorder'].includes(get(button.dataset.id).status)){
    event.preventDefault();event.stopImmediatePropagation();
    const cart=rows();if(!cart.some(r=>r.product_id===button.dataset.id))cart.push({product_id:button.dataset.id,quantity:1});
