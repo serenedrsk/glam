@@ -1,7 +1,7 @@
 // Shared storefront adapter. Stock quantities never enter this browser module.
 const API='https://glam-bot-production-ce69.up.railway.app/api/availability';
 const CODES={'coca-cola':1,'dior-shoes':2,'shitt-happens':3,nevalyshka:4,petyshok:5,'dior-pink':6,blondie:7,brunnet:8,baddie:9,'bitch-blonde':10,'bitch-brunnet':11,croissant:12,'espresso-martini':13,porsche:14,'porsche-brown':15,mac:16,barbie:17,'ma-cherie':18,lisa:19,bear:20,'no-bra':21,dollar:22,slay:23};
-const UNKNOWN={status:'checking',label:'Уточняем срок',text:'Уточняем срок отправки. Оставьте запрос — подтвердим возможность заказа.',action:'Уточнить срок'};
+const UNKNOWN={status:'checking',label:'Проверяем наличие',text:'Не удалось подтвердить наличие. Попробуйте чуть позже.',action:'Проверяем наличие'};
 
 export function promotionBanner(campaign={},now=Date.now()){
  const pct=Number(campaign.sale),start=Number(campaign.sf||0),end=Number(campaign.su||0);
@@ -113,7 +113,7 @@ export function start(){
    status(caption,item,caption.querySelector('.painting__price,.card__meta'));
    if(card.classList.contains('painting')){
     let buy=caption.querySelector('.glam-buy');
-    if(item.status==='sold_out'){buy?.remove();continue;}
+    if(item.status==='sold_out'||item.status==='checking'&&(banner||!valid())){buy?.remove();continue;}
     if(!buy){buy=document.createElement('a');buy.className='glam-buy';buy.dataset.stockProduct=card.dataset.id;caption.append(buy);}
     buy.href=item.status==='ready'||item.status==='made_to_order'?`/app/?item=${encodeURIComponent(card.dataset.id)}&add=1`:telegram([{product_id:card.dataset.id,quantity:1}]);
     setText(buy,item.action);
@@ -129,7 +129,7 @@ export function start(){
     const button=document.querySelector('[data-cta] [data-act="add"]');
     if(button){
      setText(button.querySelector('span'),item.action);
-     button.disabled=item.status==='sold_out';
+     button.disabled=item.status==='sold_out'||item.status==='checking'&&(banner||!valid());
      if(button.disabled)button.closest('[data-cta]')?.querySelector(':scope > .glam-stock-error')?.remove();
     }
     let urgent=body.querySelector('.glam-deadline');
